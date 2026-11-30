@@ -47,7 +47,38 @@ interface IFormProps {
 	userConfigs: any[];
 }
 
-const FormStyled = styled.div``;
+const FormStyled = styled.div`
+	.table-account {
+		font-size: 15px;
+
+		th,
+		td {
+			font-size: 15px;
+			vertical-align: middle;
+		}
+
+		thead th {
+			font-size: 14px;
+			font-weight: 700;
+			white-space: nowrap;
+		}
+
+		tbody th,
+		tbody td {
+			font-size: 15px;
+			font-weight: 600;
+		}
+
+		tbody tr th:nth-child(2) span {
+			font-size: 16px;
+			font-weight: 700;
+		}
+
+		input {
+			font-size: 15px;
+		}
+	}
+`;
 
 const StyledToggleButton = styled(Button)`
 	transition: all 0.2s ease-in-out;
@@ -663,8 +694,8 @@ const Form: FC<IFormProps> = ({
 									<thead>
 										<tr>
 											<th>STT</th>
-											<th>MÃ CHỨNG KHOÁN </th>
-											<th>TÀI KHOẢN VPS</th>
+											<th>MÃ CP </th>
+											<th>TK SSI</th>
 											<th>KL MUA DỰ KIẾN </th>
 											<th>LEVEL</th>
 											<th>
@@ -752,7 +783,7 @@ const Form: FC<IFormProps> = ({
 																	? '#02FF00'
 																	: '#f35421',
 														}}>
-														{item?.current_profit}
+														{item?.current_profit}%
 													</span>
 												</th>
 												<th>

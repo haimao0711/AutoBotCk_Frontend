@@ -369,7 +369,7 @@ const FormTable: FC<IFormProps> = ({
 									<thead>
 										<tr>
 											<th>STT</th>
-											<th>MÃ CHỨNG KHOÁN </th>
+											<th>MÃ CP </th>
 											<th>TÀI KHOẢN VPS</th>
 											<th>TỈ LỆ MARGIN </th>
 											<th>LEVEL CẤU HÌNH</th>
@@ -433,8 +433,8 @@ const FormTable: FC<IFormProps> = ({
 														item?.status_pid == 'Buying'
 															? { color: 'green' }
 															: item?.status_pid == 'Selling'
-															? { color: 'red' }
-															: {}
+																? { color: 'red' }
+																: {}
 													}>
 													{item?.status_pid}
 												</th>
