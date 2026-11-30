@@ -33,7 +33,7 @@ type TitleDataTypes = {
 };
 
 const TableStyle = styled.div`
-	font-size: 12px;
+	font-size: 13px;
 `;
 
 const FormPrioStyled = styled.div`

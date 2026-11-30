@@ -49,33 +49,33 @@ interface IFormProps {
 
 const FormStyled = styled.div`
 	.table-account {
-		font-size: 15px;
+		font-size: 13px;
 
 		th,
 		td {
-			font-size: 15px;
+			font-size: 13px;
 			vertical-align: middle;
 		}
 
 		thead th {
-			font-size: 14px;
+			font-size: 12px;
 			font-weight: 700;
 			white-space: nowrap;
 		}
 
 		tbody th,
 		tbody td {
-			font-size: 15px;
+			font-size: 13px;
 			font-weight: 600;
 		}
 
 		tbody tr th:nth-child(2) span {
-			font-size: 16px;
+			font-size: 14px;
 			font-weight: 700;
 		}
 
 		input {
-			font-size: 15px;
+			font-size: 13px;
 		}
 	}
 `;

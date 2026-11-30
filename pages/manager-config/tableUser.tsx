@@ -138,8 +138,10 @@ const TableUser = () => {
 			</div>
 
 			<CardBody isScrollable className='table-responsive'>
-				<table style={{ minWidth: '1000px' }} className='table table-modern table-hover'>
-					<thead>
+				<table
+					style={{ minWidth: '1000px', fontSize: '13px' }}
+					className='table table-modern table-hover'>
+					<thead style={{ fontSize: '12px' }}>
 						<tr>
 							<th>id</th>
 							<th>Mã cổ phiếu</th>

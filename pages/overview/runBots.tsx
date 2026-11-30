@@ -16,11 +16,12 @@ const FormStyled = styled.div`
 		font-weight: bold;
 	}
 	th {
-		font-size: 10px;
+		font-size: 13px;
 		font-weight: bold;
 	}
 	thead {
 		th {
+			font-size: 12px;
 			font-weight: bold;
 		}
 	}

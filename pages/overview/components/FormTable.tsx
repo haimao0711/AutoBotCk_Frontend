@@ -53,7 +53,38 @@ interface IFormProps {
 	setIsOpenDelete(...args: unknown[]): unknown;
 	setIsOptions(...args: unknown[]): unknown;
 }
-const FormStyled = styled.div``;
+const FormStyled = styled.div`
+	.table-account {
+		font-size: 13px;
+
+		th,
+		td {
+			font-size: 13px;
+			vertical-align: middle;
+		}
+
+		thead th {
+			font-size: 12px;
+			font-weight: 700;
+			white-space: nowrap;
+		}
+
+		tbody th,
+		tbody td {
+			font-size: 13px;
+			font-weight: 600;
+		}
+
+		tbody tr th:nth-child(2) span {
+			font-size: 14px;
+			font-weight: 700;
+		}
+
+		input {
+			font-size: 13px;
+		}
+	}
+`;
 
 export const times = ['M1', 'M5', 'M15', 'H1', 'D1'];
 const CHECK_ALL_OBJECT: { [key: string]: boolean } = {

@@ -44,9 +44,9 @@ const TableActiveLog = () => {
 			</CardHeader>
 			<CardBody isScrollable className='table-responsive'>
 				<table
-					style={{ textAlign: 'center', minWidth: '1000px' }}
+					style={{ textAlign: 'center', minWidth: '1000px', fontSize: '13px' }}
 					className='table table-modern table-hover'>
-					<thead>
+					<thead style={{ fontSize: '12px' }}>
 						<tr>
 							<th>Thời gian </th>
 							<th>Mã cổ phiếu</th>
