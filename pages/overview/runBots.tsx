@@ -16,11 +16,12 @@ const FormStyled = styled.div`
 		font-weight: bold;
 	}
 	th {
-		font-size: 10px;
+		font-size: 13px;
 		font-weight: bold;
 	}
 	thead {
 		th {
+			font-size: 12px;
 			font-weight: bold;
 		}
 	}
@@ -44,6 +45,7 @@ const RunBot: FC<any> = ({
 	setIsOpenDelete,
 	isOptions,
 	setIsOptions,
+	userConfigs,
 }) => {
 	const { darkModeStatus } = useDarkMode();
 	const [stocks, setStocks] = useState();
@@ -70,6 +72,7 @@ const RunBot: FC<any> = ({
 							setIsOpenDelete={setIsOpenDelete}
 							isOptions={isOptions}
 							setIsOptions={setIsOptions}
+							userConfigs={userConfigs}
 						/>
 					</div>
 				</CardBody>
