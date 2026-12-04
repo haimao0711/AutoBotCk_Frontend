@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { AxiosRequestConfig } from 'axios';
 import authService from '@services/auth.services';
 import { AuthCache, StatusCode } from '@constants/index';
 import errorHelper from './error-helper';
@@ -9,11 +9,18 @@ const handleResponse = (response: any) => {
 };
 
 const handleError = (error: any) => {
-	const errRep = error.response;
+	if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+		throw error;
+	}
+	const errRep = error?.response;
 	if ([StatusCode.Unauthorized, StatusCode.Forbidden].includes(errRep?.status)) {
 		return authService.logout();
 	}
-	throw errRep?.data ? errorHelper.errorMapper(errRep?.data) : console.log('System errors');
+	if (errRep?.data) {
+		throw errorHelper.errorMapper(errRep?.data);
+	}
+	console.log('System errors', error?.message || error);
+	throw error;
 };
 
 const authHeader = () => {
@@ -27,10 +34,14 @@ const authHeader = () => {
 	}
 };
 
-const get = (url: string) => {
+const get = (url: string, config?: AxiosRequestConfig) => {
 	return axios
 		.get(url, {
-			headers: authHeader(),
+			...config,
+			headers: {
+				...authHeader(),
+				...(config?.headers || {}),
+			},
 		})
 		.then(handleResponse)
 		.catch(handleError);

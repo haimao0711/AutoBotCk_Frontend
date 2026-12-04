@@ -22,7 +22,7 @@ import {
 import { useToasts } from 'react-toast-notifications';
 import Toasts from '@components/bootstrap/Toasts';
 import { authService } from '@services/index';
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { AddAPhoto, AddBox } from '@components/icon/material-icons';
 import SearchStock from '@components/SearchStock';
 import Label from '@components/bootstrap/forms/Label';
@@ -46,6 +46,86 @@ interface IFormProps {
 	setIsOptions(...args: unknown[]): unknown;
 	userConfigs: any[];
 }
+
+const FLASH_DURATION_MS = 950;
+
+const TRACKED_NUMERIC_FIELDS = [
+	'volume_to_buy',
+	'level',
+	'volume_buy',
+	'volume_trade',
+	'current_price',
+	'aver_price_buy',
+	'current_profit',
+] as const;
+
+type TrackedField = (typeof TRACKED_NUMERIC_FIELDS)[number];
+type FlashDirection = 'up' | 'down';
+
+interface FlashEntry {
+	dir: FlashDirection;
+	tick: number;
+}
+
+const flashUpA = keyframes`
+	0% {
+		background-color: rgba(0, 230, 118, 0.52);
+		box-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
+	}
+	30% {
+		background-color: rgba(0, 230, 118, 0.36);
+		box-shadow: 0 0 4px rgba(0, 230, 118, 0.2);
+	}
+	100% {
+		background-color: transparent;
+		box-shadow: none;
+	}
+`;
+
+const flashUpB = keyframes`
+	0% {
+		background-color: rgba(0, 230, 118, 0.52);
+		box-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
+	}
+	30% {
+		background-color: rgba(0, 230, 118, 0.36);
+		box-shadow: 0 0 4px rgba(0, 230, 118, 0.2);
+	}
+	100% {
+		background-color: transparent;
+		box-shadow: none;
+	}
+`;
+
+const flashDownA = keyframes`
+	0% {
+		background-color: rgba(255, 61, 61, 0.52);
+		box-shadow: 0 0 8px rgba(255, 61, 61, 0.35);
+	}
+	30% {
+		background-color: rgba(255, 61, 61, 0.36);
+		box-shadow: 0 0 4px rgba(255, 61, 61, 0.2);
+	}
+	100% {
+		background-color: transparent;
+		box-shadow: none;
+	}
+`;
+
+const flashDownB = keyframes`
+	0% {
+		background-color: rgba(255, 61, 61, 0.52);
+		box-shadow: 0 0 8px rgba(255, 61, 61, 0.35);
+	}
+	30% {
+		background-color: rgba(255, 61, 61, 0.36);
+		box-shadow: 0 0 4px rgba(255, 61, 61, 0.2);
+	}
+	100% {
+		background-color: transparent;
+		box-shadow: none;
+	}
+`;
 
 const FormStyled = styled.div`
 	.table-account {
@@ -76,6 +156,35 @@ const FormStyled = styled.div`
 
 		input {
 			font-size: 13px;
+		}
+
+		.flash-up-a {
+			animation: ${flashUpA} ${FLASH_DURATION_MS}ms ease-out;
+		}
+
+		.flash-up-b {
+			animation: ${flashUpB} ${FLASH_DURATION_MS}ms ease-out;
+		}
+
+		.flash-down-a {
+			animation: ${flashDownA} ${FLASH_DURATION_MS}ms ease-out;
+		}
+
+		.flash-down-b {
+			animation: ${flashDownB} ${FLASH_DURATION_MS}ms ease-out;
+		}
+
+		.value-flash {
+			display: inline-block;
+			padding: 2px 7px;
+			border-radius: 4px;
+			line-height: 1.35;
+		}
+
+		.header-percent-flash {
+			display: inline-block;
+			border-radius: 4px;
+			padding: 1px 4px;
 		}
 	}
 `;
@@ -506,16 +615,146 @@ const Form: FC<IFormProps> = ({
 		if (!b) return 0;
 		return Math.round((a / b) * 100);
 	};
+	const [flashMap, setFlashMap] = useState<Record<string, FlashEntry>>({});
+	const prevValuesRef = useRef<Map<any, Record<TrackedField, number>>>(new Map());
+	const hasInitializedFlashRef = useRef(false);
+	const prevHeaderPercentsRef = useRef<{ buy: number; trade: number } | null>(null);
+	const flashTicksRef = useRef<Record<string, number>>({});
+	const flashTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+	const triggerFlashKeys = useCallback((updates: Array<{ key: string; dir: FlashDirection }>) => {
+		if (updates.length === 0) return;
+
+		const nextEntries: Array<{ key: string; dir: FlashDirection; tick: number }> = updates.map(
+			({ key, dir }) => {
+				const nextTick = (flashTicksRef.current[key] ?? 0) + 1;
+				flashTicksRef.current[key] = nextTick;
+				return { key, dir, tick: nextTick };
+			},
+		);
+
+		setFlashMap((prev) => {
+			const next = { ...prev };
+			nextEntries.forEach(({ key, dir, tick }) => {
+				next[key] = { dir, tick };
+			});
+			return next;
+		});
+
+		nextEntries.forEach(({ key, tick }) => {
+			if (flashTimersRef.current[key]) {
+				clearTimeout(flashTimersRef.current[key]);
+			}
+			flashTimersRef.current[key] = setTimeout(() => {
+				setFlashMap((current) => {
+					if (current[key]?.tick !== tick) return current;
+					const copy = { ...current };
+					delete copy[key];
+					return copy;
+				});
+				delete flashTimersRef.current[key];
+			}, FLASH_DURATION_MS + 50);
+		});
+	}, []);
+
+	useEffect(() => {
+		const timers = flashTimersRef.current;
+		return () => {
+			Object.values(timers).forEach((timerId) => clearTimeout(timerId));
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!Array.isArray(userConfigs) || userConfigs.length === 0) return;
+
+		const parseFieldValue = (item: any, field: TrackedField): number => {
+			if (field === 'current_profit') {
+				return removePercentage(item?.current_profit);
+			}
+			const num = Number(item?.[field]);
+			if (!Number.isFinite(num)) return NaN;
+			if (field === 'current_price' || field === 'aver_price_buy') {
+				return Number(num.toFixed(2));
+			}
+			return num;
+		};
+
+		const changedKeys: Array<{ key: string; dir: FlashDirection }> = [];
+
+		userConfigs.forEach((item: any) => {
+			if (item?.id == null) return;
+			const nextRecord = {} as Record<TrackedField, number>;
+			TRACKED_NUMERIC_FIELDS.forEach((field) => {
+				nextRecord[field] = parseFieldValue(item, field);
+			});
+
+			const prevRecord = prevValuesRef.current.get(item.id);
+			if (hasInitializedFlashRef.current && prevRecord) {
+				TRACKED_NUMERIC_FIELDS.forEach((field) => {
+					const prevVal = prevRecord[field];
+					const nextVal = nextRecord[field];
+					if (Number.isFinite(prevVal) && Number.isFinite(nextVal) && nextVal !== prevVal) {
+						changedKeys.push({
+							key: `${item.id}_${field}`,
+							dir: nextVal > prevVal ? 'up' : 'down',
+						});
+					}
+				});
+			}
+
+			prevValuesRef.current.set(item.id, nextRecord);
+		});
+
+		if (!hasInitializedFlashRef.current) {
+			hasInitializedFlashRef.current = true;
+			return;
+		}
+
+		triggerFlashKeys(changedKeys);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [userConfigs, triggerFlashKeys]);
+
+	const getFlashClassName = (key: string): string => {
+		const entry = flashMap[key];
+		if (!entry) return '';
+		const variant = entry.tick % 2 === 0 ? 'a' : 'b';
+		return `flash-${entry.dir}-${variant}`;
+	};
+
 	useEffect(() => {
 		const buy = sumVolumeBuy(arrConfig);
 		const trade = sumVolumeTrade(arrConfig);
 		const needBuy = sumVolumeNeedBuy(arrConfig);
 		// tránh chia cho 0
-		const percentTrade = buy > 0 ? percent(trade, buy) : 0;
-		const percentBuy = needBuy > 0 ? percent(buy, needBuy) : 0;
-		setPercentTrade(percentTrade);
-		setPercentBuy(percentBuy);
-	}, [arrConfig]);
+		const nextPercentTrade = buy > 0 ? percent(trade, buy) : 0;
+		const nextPercentBuy = needBuy > 0 ? percent(buy, needBuy) : 0;
+		setPercentTrade(nextPercentTrade);
+		setPercentBuy(nextPercentBuy);
+
+		if (isExistStock && Array.isArray(arrConfig) && arrConfig.length > 0) {
+			const prevHeader = prevHeaderPercentsRef.current;
+			if (prevHeader) {
+				const headerUpdates: Array<{ key: string; dir: FlashDirection }> = [];
+				if (nextPercentBuy !== prevHeader.buy) {
+					headerUpdates.push({
+						key: 'header_percentBuy',
+						dir: nextPercentBuy > prevHeader.buy ? 'up' : 'down',
+					});
+				}
+				if (nextPercentTrade !== prevHeader.trade) {
+					headerUpdates.push({
+						key: 'header_percentTrade',
+						dir: nextPercentTrade > prevHeader.trade ? 'up' : 'down',
+					});
+				}
+				triggerFlashKeys(headerUpdates);
+			}
+			prevHeaderPercentsRef.current = {
+				buy: nextPercentBuy,
+				trade: nextPercentTrade,
+			};
+		}
+	}, [arrConfig, isExistStock, triggerFlashKeys]);
 	return (
 		<Card>
 			<FormStyled>
@@ -700,23 +939,29 @@ const Form: FC<IFormProps> = ({
 											<th>LEVEL</th>
 											<th>
 												KL ĐÃ MUA
-												<span
-													style={{
-														color: '#02FF00',
-														whiteSpace: 'nowrap',
-													}}>
-													{isExistStock ? ` (${percentBuy} %)` : ''}
-												</span>
+												{isExistStock && (
+													<span
+														className={`header-percent-flash ${getFlashClassName('header_percentBuy')}`}
+														style={{
+															color: '#02FF00',
+															whiteSpace: 'nowrap',
+														}}>
+														{` (${percentBuy} %)`}
+													</span>
+												)}
 											</th>
 											<th>
 												KL ĐÃ VỀ
-												<span
-													style={{
-														color: '#02FF00',
-														whiteSpace: 'nowrap',
-													}}>
-													{isExistStock ? ` (${percentTrade} %)` : ''}
-												</span>
+												{isExistStock && (
+													<span
+														className={`header-percent-flash ${getFlashClassName('header_percentTrade')}`}
+														style={{
+															color: '#02FF00',
+															whiteSpace: 'nowrap',
+														}}>
+														{` (${percentTrade} %)`}
+													</span>
+												)}
 											</th>
 											<th>GIÁ HIỆN TẠI </th>
 											<th>GIÁ VỐN</th>
@@ -763,23 +1008,68 @@ const Form: FC<IFormProps> = ({
 															style={{ width: '100%' }}
 														/>
 													) : (
-														Number(item?.volume_to_buy).toLocaleString()
+														<span
+															className={`value-flash ${getFlashClassName(
+																`${item?.id}_volume_to_buy`,
+															)}`}>
+															{Number(
+																item?.volume_to_buy,
+															).toLocaleString()}
+														</span>
 													)}
 												</th>
-												<th> {item?.level} </th>
-												<th>{Number(item?.volume_buy).toLocaleString()}</th>
 												<th>
-													{Number(item?.volume_trade).toLocaleString()}
+													<span
+														className={`value-flash ${getFlashClassName(
+															`${item?.id}_level`,
+														)}`}>
+														{item?.level}
+													</span>
+												</th>
+												<th>
+													<span
+														className={`value-flash ${getFlashClassName(
+															`${item?.id}_volume_buy`,
+														)}`}>
+														{Number(item?.volume_buy).toLocaleString()}
+													</span>
+												</th>
+												<th>
+													<span
+														className={`value-flash ${getFlashClassName(
+															`${item?.id}_volume_trade`,
+														)}`}>
+														{Number(
+															item?.volume_trade,
+														).toLocaleString()}
+													</span>
 												</th>
 												<th style={{ color: '#5FD068' }}>
-													{Number(item?.current_price).toFixed(2)}
+													<span
+														className={`value-flash ${getFlashClassName(
+															`${item?.id}_current_price`,
+														)}`}>
+														{Number(item?.current_price).toFixed(2)}
+													</span>
 												</th>
-												<th>{Number(item?.aver_price_buy).toFixed(2)}</th>
+												<th>
+													<span
+														className={`value-flash ${getFlashClassName(
+															`${item?.id}_aver_price_buy`,
+														)}`}>
+														{Number(item?.aver_price_buy).toFixed(2)}
+													</span>
+												</th>
 												<th style={{ verticalAlign: 'middle' }}>
 													<span
+														className={`value-flash ${getFlashClassName(
+															`${item?.id}_current_profit`,
+														)}`}
 														style={{
 															color:
-																removePercentage(item?.current_profit) > 0
+																removePercentage(
+																	item?.current_profit,
+																) > 0
 																	? '#02FF00'
 																	: '#f35421',
 														}}>

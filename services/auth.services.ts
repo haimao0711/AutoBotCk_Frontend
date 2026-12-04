@@ -91,12 +91,14 @@ const getStocks = async () => {
 	return stocks;
 };
 
-const getConfig = async () => {
-	const configs = await fetchWrapper.get(`${apiBaseUrl}/api/config/stock`).then((data) => {
-		if (data) {
-			return data;
-		}
-	});
+const getConfig = async (requestConfig?: any) => {
+	const configs = await fetchWrapper
+		.get(`${apiBaseUrl}/api/config/stock`, requestConfig)
+		.then((data) => {
+			if (data) {
+				return data;
+			}
+		});
 	const userConfigs = configs;
 	return {
 		userConfigs,
@@ -141,12 +143,14 @@ const getStockBalance = async () => {
 	});
 	return stockBalance;
 };
-const getIsTrading = async () => {
-	const respon = await fetchWrapper.get(`${apiBaseUrl}/api/trading/is_trading/`).then((data) => {
-		if (data) {
-			return data;
-		}
-	});
+const getIsTrading = async (requestConfig?: any) => {
+	const respon = await fetchWrapper
+		.get(`${apiBaseUrl}/api/trading/is_trading/`, requestConfig)
+		.then((data) => {
+			if (data) {
+				return data;
+			}
+		});
 	return respon;
 };
 const getIsBlockBuy = async () => {

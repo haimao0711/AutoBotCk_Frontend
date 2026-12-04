@@ -404,7 +404,7 @@ const Login: NextPage = () => {
 											<FormGroup
 												id='accountName'
 												isFloating
-												label='Tài khoản VPS'>
+												label='Tài khoản SSI'>
 												<Input
 													name='account_name'
 													autoComplete='account_name'
@@ -423,7 +423,7 @@ const Login: NextPage = () => {
 											<FormGroup
 												id='accountNum'
 												isFloating
-												label='Loại tài khoản VPS'>
+												label='Loại tài khoản SSI'>
 												<Input
 													name='account_num'
 													autoComplete='account_num'
@@ -442,7 +442,7 @@ const Login: NextPage = () => {
 											<FormGroup
 												id='accountPassword'
 												isFloating
-												label='Mật khẩu tài khoản VPS'>
+												label='Mật khẩu tài khoản SSI'>
 												<Input
 													name='account_password'
 													autoComplete='account_password'

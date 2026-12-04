@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import type { NextPage } from 'next';
 import Head from 'next/head';
 import PageWrapper from '../../layout/PageWrapper/PageWrapper';
@@ -14,11 +14,16 @@ import ModalDelete from './ModalDelete';
 import TableData from './components/TableData';
 import Button from '@components/bootstrap/Button';
 import useUserLogin from '@hooks/useUserLogin';
+import { useSmartPolling } from '@hooks/useSmartPolling';
 import { authService } from '@services/index';
 import { useToasts } from 'react-toast-notifications';
 import Toasts from '@components/bootstrap/Toasts';
 import AuthContext from '@context/authContext';
 import styled from 'styled-components';
+
+const IS_TRADING_POLL_INTERVAL_MS = 1000;
+const CONFIG_STOCK_POLL_INTERVAL_MS = 1000;
+const POLL_REQUEST_TIMEOUT_MS = 8000;
 
 const StyledActionButton = styled(Button)`
 	background-color: #4caf50;
@@ -70,7 +75,11 @@ const Index: NextPage = () => {
 		setAccountNum,
 		setTotalEquity,
 	} = useContext(AuthContext);
+	const lastTradingSnapshotRef = useRef<string>('');
+	const lastConfigsSnapshotRef = useRef<string>('');
+
 	const handleChangeStatusTrading = () => {
+		lastTradingSnapshotRef.current = '';
 		setIsTrading(!isTrading);
 	};
 	const handleSetIsOpen = () => {
@@ -134,12 +143,31 @@ const Index: NextPage = () => {
 			);
 		}
 	};
-	useEffect(() => {
-		async function checkIsTrading() {
+	const checkIsTrading = useCallback(
+		async (signal: AbortSignal) => {
 			try {
-				const response = await authService.getIsTrading();
-				// console.log('check response checkIsTrading: ', response);
-				if (response) {
+				const response = await authService.getIsTrading({
+					signal,
+					timeout: POLL_REQUEST_TIMEOUT_MS,
+				});
+				if (!response || signal.aborted) return;
+
+				const limitTotalMarketValue = response.limit_total_market_value || '500000000';
+				const nextSnapshot = JSON.stringify({
+					is_trading: response.is_trading,
+					total_equity: response.total_equity,
+					cash_available: response.cash_available,
+					total_market_value: response.total_market_value,
+					gain_loss_value: response.gain_loss_value,
+					gain_loss_oneday_value: response.gain_loss_oneday_value,
+					account_name: response.account_name,
+					account_num: response.account_num,
+					limit_number_stocks: response.limit_number_stocks,
+					limit_total_market_value: limitTotalMarketValue,
+				});
+
+				if (nextSnapshot !== lastTradingSnapshotRef.current) {
+					lastTradingSnapshotRef.current = nextSnapshot;
 					setIsTrading(response.is_trading);
 					setTotalEquity(response.total_equity);
 					setCashAvailable(response.cash_available);
@@ -149,20 +177,34 @@ const Index: NextPage = () => {
 					setAccountName(response.account_name);
 					setAccountNum(response.account_num);
 					setLimitNumberStocks(response.limit_number_stocks);
-					setLimitTotalMarketValue(response.limit_total_market_value || '500000000');
-				} else {
-					setIsTrading(false);
+					setLimitTotalMarketValue(limitTotalMarketValue);
 				}
 			} catch (error) {
-				console.error('getIsTrading error:', error);
-				setIsTrading(false);
+				if (!signal.aborted) {
+					console.error('getIsTrading error:', error);
+				}
+				throw error;
 			}
-		}
-		checkIsTrading();
-		const intervalId = setInterval(checkIsTrading, 2000);
-		return () => clearInterval(intervalId);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+		},
+		[
+			setAccountName,
+			setAccountNum,
+			setCashAvailable,
+			setGainLossOneDayValue,
+			setGainLossValue,
+			setLimitNumberStocks,
+			setLimitTotalMarketValue,
+			setTotalEquity,
+			setTotalMarketValue,
+		],
+	);
+
+	useSmartPolling(checkIsTrading, {
+		intervalMs: IS_TRADING_POLL_INTERVAL_MS,
+		maxBackoffMs: 15000,
+		pauseWhenHidden: true,
+	});
+
 	useEffect(() => {
 		async function getIsBlockBuy() {
 			try {
@@ -178,20 +220,32 @@ const Index: NextPage = () => {
 		getIsBlockBuy();
 	}, []);
 
-	const fetchConfigs = async () => {
+	const fetchConfigs = useCallback(async (signal: AbortSignal) => {
 		try {
-			const { userConfigs } = await authService.getConfig();
-			setUserConfigs(userConfigs);
-		} catch (error) {
-			console.error('fetchConfigs error:', error);
-		}
-	};
+			const { userConfigs: nextConfigs } = await authService.getConfig({
+				signal,
+				timeout: POLL_REQUEST_TIMEOUT_MS,
+			});
+			if (!Array.isArray(nextConfigs) || signal.aborted) return;
 
-	useEffect(() => {
-		fetchConfigs();
-		const intervalId = setInterval(fetchConfigs, 3000);
-		return () => clearInterval(intervalId);
+			const nextSnapshot = JSON.stringify(nextConfigs);
+			if (nextSnapshot !== lastConfigsSnapshotRef.current) {
+				lastConfigsSnapshotRef.current = nextSnapshot;
+				setUserConfigs(nextConfigs);
+			}
+		} catch (error) {
+			if (!signal.aborted) {
+				console.error('fetchConfigs error:', error);
+			}
+			throw error;
+		}
 	}, []);
+
+	const { trigger: triggerFetchConfigs } = useSmartPolling(fetchConfigs, {
+		intervalMs: CONFIG_STOCK_POLL_INTERVAL_MS,
+		maxBackoffMs: 15000,
+		pauseWhenHidden: true,
+	});
 
 	return (
 		<PageWrapper className='page-overview'>
@@ -212,7 +266,7 @@ const Index: NextPage = () => {
 				setIsOpen={setIsOpenDelete}
 				options={isOptions}
 				setIsOptions={setIsOptions}
-				getData={fetchConfigs}
+				getData={triggerFetchConfigs}
 			/>
 			<Page>
 				<div className='containerProfile'>

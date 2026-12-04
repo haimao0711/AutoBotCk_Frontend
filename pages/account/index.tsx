@@ -105,7 +105,7 @@ const Index: NextPage = () => {
 						</div>
 						{profile?.accountName && (
 							<div className='text-secondary'>
-								<Icon icon='AccountCircle' className='btn-icon' /> Tài khoản VPS:
+								<Icon icon='AccountCircle' className='btn-icon' /> Tài khoản SSI:
 								<span className='font-bold text-primary ps-3'>
 									{profile?.accountName}
 								</span>
@@ -113,7 +113,7 @@ const Index: NextPage = () => {
 						)}
 						{profile?.accountNum && (
 							<div className='text-secondary'>
-								<Icon icon='CreditCard' className='btn-icon' /> Loại tài khoản VPS:
+								<Icon icon='CreditCard' className='btn-icon' /> Loại tài khoản SSI:
 								<span className='font-bold text-primary ps-3'>
 									{profile?.accountNum}
 								</span>

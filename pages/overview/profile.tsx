@@ -113,7 +113,7 @@ const Profile = ({ totalStocksPurchased = 0 }: { totalStocksPurchased?: number }
 						</div>
 						{profile?.accountName && (
 							<div className='text-secondary'>
-								<Icon icon='AccountCircle' className='btn-icon' /> Tài khoản VPS:
+								<Icon icon='AccountCircle' className='btn-icon' /> Tài khoản SSI:
 								<span className='font-bold text-primary ps-3'>
 									{profile?.accountName}
 								</span>
@@ -121,7 +121,7 @@ const Profile = ({ totalStocksPurchased = 0 }: { totalStocksPurchased?: number }
 						)}
 						{profile?.accountNum && (
 							<div className='text-secondary'>
-								<Icon icon='CreditCard' className='btn-icon' /> Loại tài khoản VPS:
+								<Icon icon='CreditCard' className='btn-icon' /> Loại tài khoản SSI:
 								<span className='font-bold text-primary ps-3'>
 									{profile?.accountNum}
 								</span>

@@ -167,7 +167,7 @@ const EditProfileModal: FC<IAddAccountModalProps> = ({ isOpen, setIsOpen }) => {
 						<FormGroup label='Loại tài khoản VPS'>
 							<div className='position-relative' style={{ minHeight: '54px' }}>
 								<Input
-									placeholder='Vui lòng nhập loại tài khoản VPS'
+									placeholder='Vui lòng nhập loại tài khoản SSI'
 									id='accountName'
 									autoComplete='additional-name'
 									// onChange={formik?.handleChange}
@@ -220,7 +220,7 @@ const EditProfileModal: FC<IAddAccountModalProps> = ({ isOpen, setIsOpen }) => {
 						</FormGroup>
 					</div>
 					<div className='col-md-6'>
-						<FormGroup label='Cập nhật mật khẩu tài khoản VPS'>
+						<FormGroup label='Cập nhật mật khẩu tài khoản SSI'>
 							<div className='position-relative'>
 								<Input
 									id='accountPassword'
